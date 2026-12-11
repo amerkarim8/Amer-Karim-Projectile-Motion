@@ -1,0 +1,12 @@
+{
+  "name": "amer-karim-projectile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Projectile motion: components, time of flight, maximum height, range, the path and the velocity at any moment, by Amer Karim",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "author": "Amer Karim"
+}

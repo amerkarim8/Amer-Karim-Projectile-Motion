@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amer Karim — Projectile Motion</title>
+<style>
+:root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:var(--ink);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;color:#b9cddc;font-size:.9rem}
+main{max-width:920px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+input{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe;direction:ltr;text-align:left}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.err{color:var(--warn);font-weight:600}
+svg{display:block;margin:10px auto;max-width:100%;background:#fbfdfe;border:1px solid var(--line);border-radius:8px}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
+</style>
+<header>
+  <h1>Amer Karim — Projectile Motion</h1>
+  <p>القذف بزاوية: المركبتان، زمن الطيران، أقصى ارتفاع، المدى، والمسار مرسوم</p>
+</header>
+<main>
+<section>
+  <h2>1) القذف بزاوية</h2>
+  <div class="grid">
+    <div><label for="v1">سرعة القذف v (m/s)</label><input id="v1" value="20"></div>
+    <div><label for="a1">زاوية القذف (°)</label><input id="a1" value="30"></div>
+    <div><label for="g1">g (m/s²)</label><input id="g1" value="9.8"></div>
+  </div>
+  <p class="hint">المركبة الأفقية ثابتة، والرأسية بتقل بمقدار g كل ثانية. أقصى مدى عند 45 درجة.</p>
+  <p style="margin-top:12px"><button onclick="runShot()">احسب وارسم</button></p>
+  <div id="sout"></div>
+</section>
+
+<section>
+  <h2>2) الموقع والسرعة في لحظة</h2>
+  <div class="grid">
+    <div><label for="v2">سرعة القذف (m/s)</label><input id="v2" value="20"></div>
+    <div><label for="a2">الزاوية (°)</label><input id="a2" value="30"></div>
+    <div><label for="t2">الزمن (s)</label><input id="t2" value="1"></div>
+  </div>
+  <p style="margin-top:12px"><button onclick="runMoment()">احسب</button></p>
+  <div id="mout"></div>
+</section>
+
+<section>
+  <h2>3) الزوايا اللي بتوصل لمدى معين</h2>
+  <div class="grid">
+    <div><label for="v3">سرعة القذف (m/s)</label><input id="v3" value="20"></div>
+    <div><label for="r3">المدى المطلوب (m)</label><input id="r3" value="35"></div>
+  </div>
+  <p class="hint">لو المدى ممكن، فيه زاويتين بيوصلوا له (متتامتين).</p>
+  <p style="margin-top:12px"><button onclick="runAngles()">احسب الزوايا</button></p>
+  <div id="aout"></div>
+</section>
+
+<section>
+  <h2>4) قذف أفقي من ارتفاع</h2>
+  <div class="grid">
+    <div><label for="h4">الارتفاع (m)</label><input id="h4" value="20"></div>
+    <div><label for="v4">السرعة الأفقية (m/s)</label><input id="v4" value="10"></div>
+  </div>
+  <p class="hint">زمن السقوط من الارتفاع، والمسافة الأفقية، وسرعة الارتطام.</p>
+  <p style="margin-top:12px"><button onclick="runThrow()">احسب</button></p>
+  <div id="tout"></div>
+</section>
+<footer>Amer Karim · حركة المقذوفات · بدون مقاومة الهواء · g = 9.8 m/s²</footer>
+</main>
+<script src="lib.js"></script>
+<script>
+function row(t, v) { return '<tr><th>' + t + '</th><td class="num">' + v + '</td></tr>'; }
+function show(id, rows) { document.getElementById(id).innerHTML = '<table>' + rows.join('') + '</table>'; }
+function fail(id, e) { document.getElementById(id).innerHTML = '<p class="err">' + e.message + '</p>'; }
+function num(x) { return Number(x).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+function v(id) { return document.getElementById(id).value; }
+
+function drawPath(speed, angle, g) {
+  var T = Projectile.timeOfFlight(speed, angle, g);
+  var R = Projectile.range(speed, angle, g);
+  var H = Projectile.maxHeight(speed, angle, g);
+  var pts = [];
+  for (var i = 0; i <= 60; i++) {
+    var t = T * i / 60;
+    var p = Projectile.positionAt(speed, angle, t, g);
+    pts.push([p.x, p.y]);
+  }
+  var w = 640, h = 260, pad = 30;
+  var sx = (w - 2 * pad) / Math.max(R, 1e-6), sy = (h - 2 * pad) / Math.max(H, 1e-6);
+  var s = Math.min(sx, sy);
+  var d = pts.map(function (p, i) {
+    return (i ? 'L' : 'M') + (pad + p[0] * s).toFixed(1) + ' ' + (h - pad - p[1] * s).toFixed(1);
+  }).join(' ');
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" height="260">' +
+    '<line x1="' + pad + '" y1="' + (h - pad) + '" x2="' + (w - pad) + '" y2="' + (h - pad) + '" stroke="#8aa0b4"/>' +
+    '<line x1="' + pad + '" y1="' + (h - pad) + '" x2="' + pad + '" y2="' + pad + '" stroke="#8aa0b4"/>' +
+    '<path d="' + d + '" fill="none" stroke="#0b6f9c" stroke-width="2"/>' +
+    '<text x="' + (w - pad - 80) + '" y="' + (h - pad + 18) + '" fill="#5b7085" font-size="12">x (m)</text>' +
+    '<text x="' + (pad - 26) + '" y="' + (pad + 6) + '" fill="#5b7085" font-size="12">y (m)</text>' +
+    '</svg>';
+}
+
+function runShot() {
+  try {
+    var speed = v('v1'), ang = v('a1'), g = v('g1');
+    var c = Projectile.components(speed, ang);
+    show('sout', [
+      row('المركبة الأفقية vx', num(c.vx) + ' m/s'),
+      row('المركبة الرأسية vy', num(c.vy) + ' m/s'),
+      row('زمن الطيران', num(Projectile.timeOfFlight(speed, ang, g)) + ' s'),
+      row('أقصى ارتفاع', num(Projectile.maxHeight(speed, ang, g)) + ' m'),
+      row('المدى', num(Projectile.range(speed, ang, g)) + ' m')
+    ]);
+    document.getElementById('sout').innerHTML += drawPath(Number(speed), Number(ang), Number(g));
+  } catch (e) { fail('sout', e); }
+}
+
+function runMoment() {
+  try {
+    var p = Projectile.positionAt(v('v2'), v('a2'), v('t2'));
+    var vel = Projectile.velocityAt(v('v2'), v('a2'), v('t2'));
+    show('mout', [row('الموقع الأفقي x', num(p.x) + ' m'), row('الارتفاع y', num(p.y) + ' m'), row('السرعة', num(vel.speed) + ' m/s'), row('اتجاه السرعة', num(vel.angle) + '°')]);
+  } catch (e) { fail('mout', e); }
+}
+
+function runAngles() {
+  try {
+    var a = Projectile.anglesForRange(v('v3'), v('r3'));
+    show('aout', [row('الزاوية الصغيرة', num(a.low) + '°'), row('الزاوية الكبيرة', num(a.high) + '°')]);
+  } catch (e) { fail('aout', e); }
+}
+
+function runThrow() {
+  try {
+    var h = Projectile.horizontalThrow(v('h4'), v('v4'));
+    show('tout', [row('زمن السقوط', num(h.time) + ' s'), row('المسافة الأفقية', num(h.distance) + ' m'), row('سرعة الارتطام', num(h.impactSpeed) + ' m/s')]);
+  } catch (e) { fail('tout', e); }
+}
+</script>
+</html>
